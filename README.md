@@ -27,7 +27,7 @@ Beta Mode speaks a calm hint in her language and puts a pulsing blue ring on the
 
 - **Shows, never acts:** Highlights where to tap with a pulsing ring and voice guidance, but **never auto-taps or auto-types** in other apps.
 - **7 core workflows run offline:** WhatsApp photo, message, voice note, video call, voice call, saving a contact, and phone calling all use local rules with zero cloud AI calls.
-- **Stays away from banking & OTP screens:** Banking, UPI, SMS, password apps, password fields, and OTP/CVV/PIN/payment screens are blocked locally; real payment mode is voice-only with no screen reading or overlays.
+- **Stays away from banking, OTP & scam traps:** Banking, UPI, SMS, password apps, and OTP/CVV/PIN screens are blocked locally with voice-only payment guidance — and a live Scam Shield warns her with a red full-screen alert if a remote-access app like AnyDesk or TeamViewer opens.
 
 ---
 
@@ -53,7 +53,7 @@ Voice input uses Android's `SpeechRecognizer` (with system dialog fallback) acro
 
 > **Note on voice-to-text:** Decision-making for the 7 core workflows and YouTube is 100% local (no Groq calls). Whether speech-to-text works completely offline depends on whether the phone has the language's offline speech pack installed for Android's `SpeechRecognizer`.
 >
-> **Note on General helper (beta):** It is **OFF by default** behind the PIN-locked Family Settings screen and requires explicit family consent before enabling. On the current `general-helper` branch, `"alarm lagana hai"` has been verified end-to-end once by real voice on Samsung One UI (`stopwatch_tab → Alarm → Add alarm → Save`); **Maps Directions Step 2** currently stops safely with `NOT_SURE` because unrecognized screen labels are dropped rather than guessed.
+> **Note on General helper (beta):** It is **OFF by default** behind the PIN-locked Family Settings screen and requires explicit family consent before enabling.
 
 ### Built-in Safety & Learning Tools
 - **Minimal Elder Home:** One large mic button, one short prompt line, and an **Aur Seekhein** (Learn More) button hiding the full task list so the home screen stays uncluttered.
@@ -137,20 +137,14 @@ General helper (beta) is deliberately constrained so an LLM cannot invent action
 | 7 core workflow screen data & decisions | **Stays on phone** | Driven by `OfflineFallbackEngine` with zero Groq/network calls. |
 | YouTube bhajan search | **Search query sent to YouTube app** | Launched via `ACTION_VIEW` to `youtube.com/results?search_query=...`; UI matching inside YouTube is 100% local (no AI). |
 | Scrubbed spoken goal + up to 30 allowlisted button/tab/icon/`SEARCH_BOX` labels | **Sent to Groq (opt-in only)** | Sent **only** when General helper (beta) is switched ON after PIN-locked family consent, the goal passes `scrubGoal()`, and the screen is non-sensitive. Inspectable verbatim in **What AI Sees**. |
-| Stage debug logs (`BetaModeGeneral`) | **Local Logcat only** | Logs stage name, reason code, screen class, control count, and chosen control's already-allowlisted label. Never logs spoken goal, typed text, contacts, phone numbers, or API key. |
 
 ---
 
 ## Challenges We Solved
 
-1. **YouTube pre-roll ads & Shorts traps:** In YouTube search results, sponsored cards, pre-roll ad containers, and the bottom `Shorts` tab can look like playable video nodes. `YouTubeBhajanGuide` explicitly filters ad/sponsored/Shorts phrases, checks for `Skip`, and falls back to `"choose a bhajan video yourself"` (`ask_user_choose`) when unsure rather than guessing.
+1. **YouTube pre-roll ads & Shorts traps:** In YouTube search results, sponsored cards, pre-roll ad containers, and the bottom `Shorts` tab can look like playable video nodes. `YouTubeBhajanGuide` filters ad/sponsored/Shorts labels, tells her when to tap `Skip`, and asks her to choose (`ask_user_choose`) when unsure rather than guessing.
 2. **Android 13+ Restricted Settings (sideloaded APK):** Sideloading an app with an `AccessibilityService` triggers Android's Restricted Settings gate. The 3-step **Family Setup Checklist** walks family members through Restricted Settings, Accessibility Helper, and Battery Unrestricted once during setup.
-3. **LLM hallucinations & rate limits on redacted nodes:** Earlier prototypes routed the 7 core workflows through a cloud LLM on redacted labels, causing hallucinations and rate-limit failures. We locked the 7 core workflows to local `OfflineFallbackEngine` rules (tag `stable-7`) and built the General helper (beta) separately behind strict JSON schema validation and a family consent switch.
-4. **Alarm colliding with `"lagana"` in `LocalQueryParser`:** Real-voice testing caught that `"alarm lagana hai"` / `"अलार्म लगाना है"` was misclassified as `call_contact` because `LocalQueryParser` matched `"lagana"`/`"लगाना"` as a call verb. Adding a narrow `isAlarmGeneralHelperRequest()` override for General helper (beta) fixed alarm routing without touching `GroqNavigatorClient.kt` or the 7 working workflows.
-5. **Cancelled in-flight requests logging as `TIMEOUT`:** When rapid window changes cancelled an in-flight OkHttp request during transition frames, the failure callback logged `TIMEOUT`. We now check `call.isCanceled()` and log cancelled requests accurately as `CANCELLED`.
-6. **Leftover Clock tab state:** Samsung Clock reopens on the last active tab (e.g., `Stopwatch`). With live stage logging, we confirmed `openai/gpt-oss-120b` navigated `stopwatch_tab → Alarm → Add alarm → Save` in ~0.4–0.5s per step.
-7. **WhatsApp & Samsung One UI quirks:** Handled `isLongClickable` + corner fallback for the WhatsApp voice-note mic (excluding `Play voice message` bubbles), caption/Send preview detection, Samsung Contacts `expand_item_call`, and overlay coordinate alignment against display cutouts.
-8. **8-language TTS consistency:** Filled missing localized strings across all 8 locales (`hi`, `en`, `bn`, `gu`, `kn`, `mr`, `ta`, `te`) and updated `PaymentVoiceCoachService` so spoken guidance matches the selected language.
+3. **LLM hallucinations & rate limits on redacted nodes:** Earlier prototypes routed the 7 core workflows through a cloud LLM on redacted labels, causing hallucinations and rate-limit failures. We locked the 7 core workflows to local `OfflineFallbackEngine` rules and built General helper (beta) separately behind strict JSON schema validation and a family consent switch.
 
 ---
 
@@ -225,7 +219,7 @@ If **Google Play Protect** flags the sideloaded APK (common for apps declaring `
 <summary><strong>5. Quick 2-Minute Demo Script</strong></summary>
 
 1. **Offline workflow:** Tap the mic → say *"Rahul ko photo bhejna hai"* → **Yes, go** → follow the ring inside WhatsApp (or tap **Aur Seekhein**).
-2. **YouTube bhajan:** Say *"bhajan chalao"* → watch it skip ads/Shorts and highlight a normal video (requires internet).
+2. **YouTube bhajan:** Say *"bhajan chalao"* — it tells her when to tap `Skip` on ads, avoids Shorts, and highlights a normal video (requires internet).
 3. **Safety sandbox:** Open **Aur Seekhein → Learn Payments** → run the 1-tap Demo QR scan and Scam Trap drill.
 4. **Scam Shield:** Open **Family Settings (PIN) → Test Alert** to preview the AnyDesk warning overlay.
 5. **General helper (beta, optional):** Save a family number → switch **General helper (beta)** ON & accept consent → say *"alarm lagana hai"* → open **What AI Sees** afterward to inspect the exact JSON sent.
@@ -244,7 +238,7 @@ app/src/main/java/com/betamode/app/
 │   ├── GuideSessionManager.kt              # StateFlow for the 7 workflows & YouTube
 │   └── SpotlightOverlayController.kt       # Pulsing ring, draggable bubble, Scam Shield & Call family stop card
 ├── ai/
-│   └── GroqNavigatorClient.kt              # LocalQueryParser & OfflineFallbackEngine (7 workflows); legacy client unused
+│   └── GroqNavigatorClient.kt              # LocalQueryParser & OfflineFallbackEngine (7 workflows)
 ├── audio/
 │   └── BetaAudioEngine.kt                  # Family clips (MediaPlayer) + 8-language TTS
 ├── data/
@@ -299,24 +293,14 @@ Run with `./gradlew :app:testDebugUnitTest --no-daemon`:
 ## Limitations & Next Steps
 
 ### Current Limitations
-- **OEM UI variation:** The 7 offline workflows and beta app resolvers were tuned and tested on a Samsung phone (`SM_E156B`, Android 16 / One UI 8.5); other OEMs (MIUI, ColorOS, Pixel) may label buttons differently.
-- **General helper (beta) coverage:** Currently maps Clock, Settings, and Google Maps locally; Google Maps `Directions` Step 2 drops unrecognized labels and stops safely with `NOT_SURE`. The alarm flow has been verified end-to-end once by voice (and still loops back to `Add alarm` after saving instead of auto-completing).
-- **No 3× repeated live voice verification yet** for General helper (beta) alarm or Maps flows.
-- **Speech pack dependency:** Offline voice recognition depends on the user's phone having the chosen language pack downloaded for Android's `SpeechRecognizer`.
-- **No automated Espresso/UI tests** yet — unit tests cover parsers, rules, safety filters, and session limits.
-- **Legacy class retained:** `GroqNavigatorClient` remains inside `ai/GroqNavigatorClient.kt` (unused by the 7 offline workflows) to avoid refactoring working code before finals.
+- **Device tuning:** Tested on Samsung One UI (Android 16 / One UI 8.5); button labels on Pixel, Xiaomi, or OnePlus devices may need additional rules.
+- **Beta scope:** General helper (beta) currently opens Clock, Settings, and Google Maps. On dense screens with mostly unrecognized labels (such as Maps Directions), it stops safely with `NOT_SURE` rather than guessing.
+- **Offline speech packs:** Workflow decisions are local, but offline voice-to-text depends on the phone having the chosen language pack downloaded for Android's `SpeechRecognizer`.
+- **Automated testing:** Unit tests cover parsers, rules, safety filters, and session limits; automated UI tests are not added yet.
 
 ### Next Steps
-1. Verify `"alarm lagana hai"` 3 times in a row by real voice and add a clean post-`Save` completion check for Clock.
-2. Expand the strict allowlist carefully for Google Maps `Directions` (`Choose destination` / start navigation) without relaxing personal-data drops.
-3. Add an `ACTION_SHOW_ALARMS` launch check so Clock opens directly on the Alarm tab rather than the last-used tab.
-4. Test the 7 offline workflows across stock Pixel/Google Contacts and Xiaomi/OnePlus UI trees.
-5. Add automated instrumentation tests and remove the unused legacy `GroqNavigatorClient` class once core flows are refactored post-hackathon.
-
----
-
-## Git Branches & Tags
-
-- `main` (`stable-7` → `youtubeV1`): 7 offline workflows + local YouTube bhajan.
-- `general-helper`: Adds General helper (beta) safety layer (Step A), `openai/gpt-oss-120b` client (Step B), stage logging, and alarm parser override.
+1. Expand the strict allowlist for Google Maps Directions and open Clock directly on the Alarm tab.
+2. Add post-save completion detection for Clock alarms.
+3. Validate the 7 core workflows across stock Pixel, Xiaomi, and OnePlus UI trees.
+4. Add automated UI tests on top of the existing unit test suite.
 
