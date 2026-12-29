@@ -14,6 +14,7 @@ import com.betamode.app.R
 import com.betamode.app.ai.GuideDecision
 import com.betamode.app.ai.OfflineFallbackEngine
 import com.betamode.app.audio.BetaAudioEngine
+import com.betamode.app.guide.YouTubeBhajanGuide
 import com.betamode.app.data.BetaModePrefs
 import com.betamode.app.data.VoiceClipType
 import com.betamode.app.privacy.PrivacyAuditStore
@@ -423,6 +424,71 @@ class BetaModeAccessibilityService : AccessibilityService() {
         }
 
         val currentSession = GuideSessionManager.session.value
+        val screenW = resources.displayMetrics.widthPixels
+        val screenH = resources.displayMetrics.heightPixels
+
+        // Separate Task 1 workflow: YouTube bhajan (100% local rules, zero AI, does not touch 7 core workflows)
+        if (currentSession.goalIntent == YouTubeBhajanGuide.GOAL_INTENT) {
+            val ytDecision = YouTubeBhajanGuide.decide(
+                nodes = rawNodes.filter { it.index !in currentSession.suppressedIndices },
+                screenWidth = screenW,
+                screenHeight = screenH,
+            )
+            Log.d("BetaModeA11y", "DECISION source=youtube_local: $ytDecision (nodes=${rawNodes.size})")
+            when {
+                ytDecision.action == "wait_transition" -> {
+                    scheduleEvaluation(delayMs = 220L)
+                }
+                ytDecision.done || ytDecision.action == "done" -> {
+                    finishYouTubeGuideQuietly()
+                }
+                ytDecision.action == "youtube_offline" || ytDecision.action == "ask_user_choose" -> {
+                    val (primary, secondary) = resolveCuePair(ytDecision.instruction_key, null, currentSession.goalIntent)
+                    lastTargetIndex = -1
+                    lastTargetRect = null
+                    lastClipType = VoiceClipType.TAP_HERE
+                    lastUseRecordedTapClip = false
+                    lastCueText = primary
+                    overlay.showSpotlight(
+                        targetRect = null,
+                        primaryText = primary,
+                        secondaryText = secondary,
+                        showAlternativeButton = false,
+                        forceTopBanner = true,
+                    )
+                    speakIfChanged("$pkg|${ytDecision.action}|${ytDecision.instruction_key}")
+                }
+                else -> {
+                    val ytTarget = rawNodes.firstOrNull { it.index == ytDecision.target_index }
+                    if (ytTarget == null) {
+                        val (primary, secondary) = resolveCuePair("youtube_choose_video", null, currentSession.goalIntent)
+                        lastTargetIndex = -1
+                        lastTargetRect = null
+                        lastCueText = primary
+                        overlay.showSpotlight(null, primary, secondary, showAlternativeButton = false, forceTopBanner = true)
+                        speakIfChanged("$pkg|ask_user_choose|youtube_choose_video")
+                    } else {
+                        val ytRect = ytTarget.toRect()
+                        lastTargetIndex = ytTarget.index
+                        lastTargetRect = ytRect
+                        val (primary, secondary) = resolveCuePair(ytDecision.instruction_key, null, currentSession.goalIntent)
+                        lastClipType = VoiceClipType.TAP_HERE
+                        lastUseRecordedTapClip = false
+                        lastCueText = primary
+                        overlay.showSpotlight(
+                            targetRect = ytRect,
+                            primaryText = primary,
+                            secondaryText = secondary,
+                            showAlternativeButton = ytDecision.instruction_key == "youtube_pick_video",
+                            forceTopBanner = true,
+                        )
+                        speakIfChanged("$pkg|${ytDecision.instruction_key}|${ytRect.left / 25}|${ytRect.top / 25}")
+                    }
+                }
+            }
+            return
+        }
+
         val stepHint = when {
             currentSession.photoWasPicked -> "photo_picked"
             currentSession.voiceRecordingActive -> "voice_recording"
@@ -438,8 +504,6 @@ class BetaModeAccessibilityService : AccessibilityService() {
             rawNodes = rawNodes,
         )
         PrivacyAuditStore.recordLiveAudit(audit)
-
-        val screenW = resources.displayMetrics.widthPixels
 
         // Log structural node snapshot (no raw message text) + decision to Logcat for tuning
         Log.d(
@@ -602,6 +666,16 @@ class BetaModeAccessibilityService : AccessibilityService() {
         speakIfChanged("$pkg|wrong_screen")
     }
 
+    private fun finishYouTubeGuideQuietly() {
+        lastSpokenSignature = ""
+        lastTargetRect = null
+        overlay.resetDragPosition()
+        overlay.hideGuideOverlay()
+        audio.stopPlayback()
+        GuideSessionManager.stopSession()
+        Toast.makeText(this, localizedResources().getString(R.string.youtube_started_toast), Toast.LENGTH_LONG).show()
+    }
+
     private fun finishCallGuideQuietly(isContactsCall: Boolean = false) {
         lastSpokenSignature = ""
         lastTargetRect = null
@@ -736,6 +810,14 @@ class BetaModeAccessibilityService : AccessibilityService() {
                 res.getString(R.string.guide_save_roman)
             "scroll_up" -> res.getString(R.string.guide_scroll_up) to
                 res.getString(R.string.guide_scroll_up_roman)
+            "youtube_pick_video" -> res.getString(R.string.youtube_pick_video) to
+                res.getString(R.string.youtube_pick_video_roman)
+            "youtube_skip_ad" -> res.getString(R.string.youtube_skip_ad) to
+                res.getString(R.string.youtube_skip_ad_roman)
+            "youtube_choose_video" -> res.getString(R.string.youtube_choose_video) to
+                res.getString(R.string.youtube_choose_video_roman)
+            "youtube_offline_msg" -> res.getString(R.string.youtube_offline_msg) to
+                res.getString(R.string.youtube_offline_msg_roman)
             else -> res.getString(R.string.guide_tap_here) to
                 res.getString(R.string.guide_tap_here_roman)
         }

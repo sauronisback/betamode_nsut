@@ -115,4 +115,11 @@
     <string name="notif_next">पुढे</string>
     <string name="home_mic_prompt">माइक दाबा आणि मदत मागा</string>
     <string name="home_learn_more">अधिक शिका</string>
+    <string name="heard_note_youtube">हो दाबल्यावरच YouTube उघडेल</string>
+    <string name="youtube_pick_video">भजन लावण्यासाठी या व्हिडिओवर दाबा</string>
+    <string name="youtube_skip_ad">जाहिरात टाळण्यासाठी Skip वर दाबा</string>
+    <string name="youtube_choose_video">जाहिराती आणि Shorts सोडून आवडत्या भजन व्हिडिओवर दाबा</string>
+    <string name="youtube_offline_msg">YouTube साठी इंटरनेट लागते. कृपया Wi-Fi किंवा मोबाइल डेटा सुरू करा.</string>
+    <string name="youtube_missing_msg">या फोनमध्ये YouTube अ‍ॅप सापडले नाही.</string>
+    <string name="youtube_started_toast">YouTube वर भजन सुरू झाले आहे</string>
 </resources>

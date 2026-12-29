@@ -115,4 +115,11 @@
     <string name="notif_next">આગળ</string>
     <string name="home_mic_prompt">માઇક દબાવો અને મદદ માગો</string>
     <string name="home_learn_more">વધુ શીખો</string>
+    <string name="heard_note_youtube">હા દબાવવાથી જ YouTube ખુલશે</string>
+    <string name="youtube_pick_video">ભજન ચલાવવા આ વીડિયો પર દબાવો</string>
+    <string name="youtube_skip_ad">જાહેરાત હટાવવા Skip પર દબાવો</string>
+    <string name="youtube_choose_video">જાહેરાત અને Shorts છોડીને ગમતા ભજન વીડિયો પર દબાવો</string>
+    <string name="youtube_offline_msg">YouTube માટે ઇન્ટરનેટ જરૂરી છે. કૃપા કરીને Wi-Fi અથવા મોબાઇલ ડેટા ચાલુ કરો.</string>
+    <string name="youtube_missing_msg">આ ફોનમાં YouTube એપ મળી નથી.</string>
+    <string name="youtube_started_toast">YouTube પર ભજન શરૂ થયું છે</string>
 </resources>

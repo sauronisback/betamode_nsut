@@ -115,4 +115,11 @@
     <string name="notif_next">পরবর্তী</string>
     <string name="home_mic_prompt">মাইক টিপে সাহায্য চান</string>
     <string name="home_learn_more">আরও শিখুন</string>
+    <string name="heard_note_youtube">হ্যাঁ টিপলেই YouTube খুলবে</string>
+    <string name="youtube_pick_video">ভজন চালাতে এই ভিডিওতে টিপুন</string>
+    <string name="youtube_skip_ad">বিজ্ঞাপন সরাতে Skip-এ টিপুন</string>
+    <string name="youtube_choose_video">বিজ্ঞাপন ও Shorts বাদ দিয়ে পছন্দের ভজন ভিডিওতে টিপুন</string>
+    <string name="youtube_offline_msg">YouTube-এর জন্য ইন্টারনেট দরকার। অনুগ্রহ করে Wi-Fi বা মোবাইল ডেটা চালু করুন।</string>
+    <string name="youtube_missing_msg">এই ফোনে YouTube অ্যাপ পাওয়া যায়নি।</string>
+    <string name="youtube_started_toast">YouTube-এ ভজন শুরু হয়েছে</string>
 </resources>

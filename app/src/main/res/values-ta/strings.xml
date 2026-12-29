@@ -115,4 +115,11 @@
     <string name="notif_next">அடுத்து</string>
     <string name="home_mic_prompt">மைக்கை அழுத்தி உதவி கேளுங்கள்</string>
     <string name="home_learn_more">மேலும் கற்றுக்கொள்ள</string>
+    <string name="heard_note_youtube">ஆம் அழுத்தினால் மட்டுமே YouTube திறக்கும்</string>
+    <string name="youtube_pick_video">பஜனை கேட்க இந்த வீடியோவை அழுத்துங்கள்</string>
+    <string name="youtube_skip_ad">விளம்பரத்தைத் தவிர்க்க Skip ஐ அழுத்துங்கள்</string>
+    <string name="youtube_choose_video">விளம்பரம் மற்றும் Shorts தவிர்த்து விருப்பமான பஜனை வீடியோவை அழுத்துங்கள்</string>
+    <string name="youtube_offline_msg">YouTube க்கு இணையம் தேவை. தயவுசெய்து Wi-Fi அல்லது மொபைல் டேட்டாவை ஆன் செய்யவும்.</string>
+    <string name="youtube_missing_msg">இந்த போனில் YouTube ஆப் கிடைக்கவில்லை.</string>
+    <string name="youtube_started_toast">YouTube இல் பஜனை தொடங்கியது</string>
 </resources>

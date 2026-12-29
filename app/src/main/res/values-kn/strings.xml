@@ -115,4 +115,11 @@
     <string name="notif_next">ಮುಂದೆ</string>
     <string name="home_mic_prompt">ಮೈಕ್ ಒತ್ತಿ ಮತ್ತು ಸಹಾಯ ಕೇಳಿ</string>
     <string name="home_learn_more">ಇನ್ನಷ್ಟು ಕಲಿಯಿರಿ</string>
+    <string name="heard_note_youtube">ಹೌದು ಒತ್ತಿದರೆ ಮಾತ್ರ YouTube ತೆರೆಯುತ್ತದೆ</string>
+    <string name="youtube_pick_video">ಭಜನೆ ಕೇಳಲು ಈ ವೀಡಿಯೊ ಒತ್ತಿ</string>
+    <string name="youtube_skip_ad">ಜಾಹೀರಾತು ಬಿಡಲು Skip ಒತ್ತಿ</string>
+    <string name="youtube_choose_video">ಜಾಹೀರಾತು ಮತ್ತು Shorts ಬಿಟ್ಟು ಇಷ್ಟವಾದ ಭಜನೆ ವೀಡಿಯೊ ಒತ್ತಿ</string>
+    <string name="youtube_offline_msg">YouTube ಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು. ದಯವಿಟ್ಟು Wi-Fi ಅಥವಾ ಮೊಬೈಲ್ ಡೇಟಾ ಆನ್ ಮಾಡಿ.</string>
+    <string name="youtube_missing_msg">ಈ ಫೋನಿನಲ್ಲಿ YouTube ಆಪ್ ಸಿಗಲಿಲ್ಲ.</string>
+    <string name="youtube_started_toast">YouTube ನಲ್ಲಿ ಭಜನೆ ಶುರುವಾಗಿದೆ</string>
 </resources>

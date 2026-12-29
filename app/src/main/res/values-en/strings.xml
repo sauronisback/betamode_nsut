@@ -125,4 +125,11 @@
     <string name="notif_next">Next</string>
     <string name="home_mic_prompt">Tap the mic and ask for help</string>
     <string name="home_learn_more">Learn more</string>
+    <string name="heard_note_youtube">YouTube opens only when you tap Yes</string>
+    <string name="youtube_pick_video">Tap this video to play the bhajan</string>
+    <string name="youtube_skip_ad">Tap Skip to skip the ad</string>
+    <string name="youtube_choose_video">Skip ads and Shorts, and tap any bhajan video you like</string>
+    <string name="youtube_offline_msg">YouTube needs internet. Please turn on Wi-Fi or mobile data.</string>
+    <string name="youtube_missing_msg">YouTube app was not found on this phone.</string>
+    <string name="youtube_started_toast">Bhajan started on YouTube</string>
 </resources>

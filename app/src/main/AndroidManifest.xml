@@ -25,6 +25,12 @@
         <package android:name="com.android.contacts" />
         <package android:name="com.samsung.android.incallui" />
         <package android:name="com.android.incallui" />
+        <!-- Task 1: YouTube bhajan search -->
+        <package android:name="com.google.android.youtube" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:host="www.youtube.com" />
+        </intent>
         <!-- Media / Photo Pickers -->
         <package android:name="com.google.android.providers.media.module" />
         <package android:name="com.android.providers.media" />

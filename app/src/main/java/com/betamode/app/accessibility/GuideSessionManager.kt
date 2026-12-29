@@ -200,6 +200,9 @@ object GuideSessionManager {
                     pkg.contains("telecom") ||
                     pkg.contains("permissioncontroller")
             }
+            "youtube_bhajan" -> {
+                pkg == "com.google.android.youtube" || pkg.startsWith("com.google.android.youtube")
+            }
             else -> false
         }
     }

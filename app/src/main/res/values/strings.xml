@@ -307,4 +307,15 @@
     <string name="home_mic_prompt">माइक दबाएँ और मदद माँगें</string>
     <string name="home_mic_prompt_roman">Mic dabaye aur madad maangein</string>
     <string name="home_learn_more">और सीखें</string>
+    <string name="heard_note_youtube">हाँ दबाने पर ही YouTube खुलेगा</string>
+    <string name="youtube_pick_video">भजन चलाने के लिए इस वीडियो पर दबाइए</string>
+    <string name="youtube_pick_video_roman">Bhajan chalane ke liye is video par dabaiye</string>
+    <string name="youtube_skip_ad">विज्ञापन हटाने के लिए Skip पर दबाइए</string>
+    <string name="youtube_skip_ad_roman">Ad hatane ke liye Skip par dabaiye</string>
+    <string name="youtube_choose_video">विज्ञापन और Shorts छोड़कर अपनी पसंद का भजन वीडियो दबाइए</string>
+    <string name="youtube_choose_video_roman">Ads aur Shorts chhodkar apna pasandida bhajan video dabaiye</string>
+    <string name="youtube_offline_msg">YouTube चलाने के लिए इंटरनेट चाहिए। कृपया Wi-Fi या मोबाइल डेटा चालू करें।</string>
+    <string name="youtube_offline_msg_roman">YouTube ke liye internet chahiye. Wi-Fi ya data chalu karein.</string>
+    <string name="youtube_missing_msg">इस फ़ोन में YouTube ऐप नहीं मिला।</string>
+    <string name="youtube_started_toast">YouTube पर भजन शुरू हो गया है</string>
 </resources>

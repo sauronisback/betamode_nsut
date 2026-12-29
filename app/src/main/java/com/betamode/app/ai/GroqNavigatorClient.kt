@@ -2,6 +2,7 @@ package com.betamode.app.ai
 
 import android.util.Log
 import com.betamode.app.BuildConfig
+import com.betamode.app.guide.YouTubeBhajanGuide
 import com.betamode.app.privacy.RawUiNode
 import com.betamode.app.privacy.ScrubbedPayload
 import com.betamode.app.privacy.TargetMatcher
@@ -248,7 +249,7 @@ object LocalQueryParser {
                 localContactNumber = null,
                 isSupported = true,
             )
-            else -> ParsedQuery(
+            else -> YouTubeBhajanGuide.parseQuery(text) ?: ParsedQuery(
                 goalIntent = "unsupported",
                 targetAppPackage = "",
                 localTargetName = null,

@@ -78,6 +78,7 @@ import com.betamode.app.accessibility.BetaModeAccessibilityService
 import com.betamode.app.accessibility.GuideSessionManager
 import com.betamode.app.ai.LocalQueryParser
 import com.betamode.app.data.BetaModePrefs
+import com.betamode.app.guide.YouTubeBhajanGuide
 import com.betamode.app.ui.components.BetaBadgeIllustration
 import com.betamode.app.ui.components.BetaPrimaryButton
 import com.betamode.app.ui.components.BetaSecondaryButton
@@ -619,6 +620,9 @@ fun VoiceConfirmationScreen(
 ) {
     val context = LocalContext.current
     val parsed = remember(transcript) { LocalQueryParser.parse(transcript) }
+    var statusNotice by remember(transcript) { mutableStateOf<String?>(null) }
+    val ytOfflineMsg = stringResource(R.string.youtube_offline_msg)
+    val ytMissingMsg = stringResource(R.string.youtube_missing_msg)
 
     Column(
         modifier = Modifier
@@ -658,6 +662,7 @@ fun VoiceConfirmationScreen(
         val noteRes = when (parsed.goalIntent) {
             "save_contact", "call_contact" -> R.string.heard_note_contacts
             "practice_payment" -> R.string.heard_note_payment
+            "youtube_bhajan" -> R.string.heard_note_youtube
             else -> R.string.heard_note
         }
         Text(
@@ -665,6 +670,23 @@ fun VoiceConfirmationScreen(
             fontSize = 15.sp,
             color = BetaColors.InkMuted,
         )
+
+        statusNotice?.let { notice ->
+            Spacer(Modifier.height(14.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = BetaColors.AmberMist,
+            ) {
+                Text(
+                    text = notice,
+                    modifier = Modifier.padding(14.dp),
+                    fontSize = 16.sp,
+                    color = BetaColors.AmberInk,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
 
         Spacer(Modifier.weight(1f))
 
@@ -675,6 +697,24 @@ fun VoiceConfirmationScreen(
                 when {
                     !parsed.isSupported -> onUnsupported()
                     parsed.goalIntent == "practice_payment" -> onOpenPayment()
+                    parsed.goalIntent == YouTubeBhajanGuide.GOAL_INTENT -> {
+                        when (YouTubeBhajanGuide.launchSearch(context, parsed.localTargetName ?: "bhajan")) {
+                            YouTubeBhajanGuide.LaunchOutcome.LAUNCHED -> {
+                                GuideSessionManager.startSession(
+                                    goalIntent = parsed.goalIntent,
+                                    targetAppPackage = parsed.targetAppPackage,
+                                    localTargetName = parsed.localTargetName,
+                                )
+                                onConfirm(parsed)
+                            }
+                            YouTubeBhajanGuide.LaunchOutcome.OFFLINE -> {
+                                statusNotice = ytOfflineMsg
+                            }
+                            YouTubeBhajanGuide.LaunchOutcome.MISSING_APP -> {
+                                statusNotice = ytMissingMsg
+                            }
+                        }
+                    }
                     else -> {
                         GuideSessionManager.startSession(
                             goalIntent = parsed.goalIntent,
