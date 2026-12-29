@@ -304,3 +304,10 @@ Run with `./gradlew :app:testDebugUnitTest --no-daemon`:
 3. Validate the 7 core workflows across stock Pixel, Xiaomi, and OnePlus UI trees.
 4. Add automated UI tests on top of the existing unit test suite.
 
+---
+
+## AI Usage Disclosure
+
+- **In-app AI:** Opt-in **General helper (beta)** calls Groq's Chat Completions API (`openai/gpt-oss-120b`, strict JSON schema, 5s timeout) using only the scrubbed spoken goal and up to 30 allowlisted UI labels. The 7 core workflows, Payment Practice sandbox, Scam Shield, and YouTube bhajan use local rules with zero LLM calls.
+- **Development tools:** AI assistants (Antigravity, Gemini, Claude, and Grok) were used for idea evaluation, debugging, Kotlin/Compose coding assistance, localization drafts, and README drafting. All architecture decisions, privacy guardrails, builds, and real-device tests were reviewed and verified by the team.
+
