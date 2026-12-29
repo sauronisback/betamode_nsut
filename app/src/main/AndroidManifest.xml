@@ -31,6 +31,11 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" android:host="www.youtube.com" />
         </intent>
+        <!-- General helper (beta) known system apps -->
+        <package android:name="com.android.settings" />
+        <package android:name="com.sec.android.app.clockpackage" />
+        <package android:name="com.google.android.deskclock" />
+        <package android:name="com.google.android.apps.maps" />
         <!-- Media / Photo Pickers -->
         <package android:name="com.google.android.providers.media.module" />
         <package android:name="com.android.providers.media" />

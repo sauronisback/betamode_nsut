@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -56,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +81,8 @@ import com.betamode.app.accessibility.GuideSessionManager
 import com.betamode.app.ai.LocalQueryParser
 import com.betamode.app.data.BetaModePrefs
 import com.betamode.app.guide.YouTubeBhajanGuide
+import com.betamode.app.safety.GeneralHelperSafetyLayer
+import com.betamode.app.safety.GeneralHelperSession
 import com.betamode.app.ui.components.BetaBadgeIllustration
 import com.betamode.app.ui.components.BetaPrimaryButton
 import com.betamode.app.ui.components.BetaSecondaryButton
@@ -619,10 +623,25 @@ fun VoiceConfirmationScreen(
     onOpenPayment: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val prefs = remember { BetaModePrefs(context) }
     val parsed = remember(transcript) { LocalQueryParser.parse(transcript) }
+    val isAlarmBetaOverride = prefs.generalHelperBetaEnabled &&
+        parsed.goalIntent == "call_contact" &&
+        GeneralHelperSafetyLayer.isAlarmGeneralHelperRequest(transcript)
+    val useGeneralHelperBeta = prefs.generalHelperBetaEnabled && (!parsed.isSupported || isAlarmBetaOverride)
     var statusNotice by remember(transcript) { mutableStateOf<String?>(null) }
+    var showCallFamilyBtn by remember(transcript) { mutableStateOf(false) }
     val ytOfflineMsg = stringResource(R.string.youtube_offline_msg)
     val ytMissingMsg = stringResource(R.string.youtube_missing_msg)
+    val ghNotSureMsg = stringResource(R.string.general_helper_not_sure)
+    val ghOfflineMsg = stringResource(R.string.general_helper_offline)
+
+    LaunchedEffect(transcript, parsed.isSupported, prefs.generalHelperBetaEnabled) {
+        Log.d(
+            "BetaModeGeneral",
+            "stage=parser supported=${parsed.isSupported} intent=${parsed.goalIntent} betaEnabled=${prefs.generalHelperBetaEnabled} alarmOverride=$isAlarmBetaOverride betaFallback=$useGeneralHelperBeta",
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -659,10 +678,11 @@ fun VoiceConfirmationScreen(
 
         Text(stringResource(R.string.heard_question), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = BetaColors.Ink)
         Spacer(Modifier.height(4.dp))
-        val noteRes = when (parsed.goalIntent) {
-            "save_contact", "call_contact" -> R.string.heard_note_contacts
-            "practice_payment" -> R.string.heard_note_payment
-            "youtube_bhajan" -> R.string.heard_note_youtube
+        val noteRes = when {
+            useGeneralHelperBeta -> R.string.heard_note_general_beta
+            parsed.goalIntent == "save_contact" || parsed.goalIntent == "call_contact" -> R.string.heard_note_contacts
+            parsed.goalIntent == "practice_payment" -> R.string.heard_note_payment
+            parsed.goalIntent == "youtube_bhajan" -> R.string.heard_note_youtube
             else -> R.string.heard_note
         }
         Text(
@@ -695,6 +715,47 @@ fun VoiceConfirmationScreen(
             containerColor = BetaColors.Success,
             onClick = {
                 when {
+                    useGeneralHelperBeta -> {
+                        val safeGoal = GeneralHelperSafetyLayer.scrubGoal(transcript)
+                        if (safeGoal == null) {
+                            val reason = when {
+                                transcript.isBlank() -> "EMPTY"
+                                transcript.trim().length > 60 -> "TOO_LONG"
+                                transcript.contains('@') -> "HAS_AT"
+                                transcript.any { it.isDigit() } -> "HAS_DIGIT"
+                                else -> "FILTERED_OR_UNKNOWN"
+                            }
+                            Log.d("BetaModeGeneral", "stage=goal_scrub status=REJECTED reason=$reason")
+                            statusNotice = ghNotSureMsg
+                            showCallFamilyBtn = true
+                        } else if (!GeneralHelperSession.isOnline(context)) {
+                            Log.d("BetaModeGeneral", "stage=goal_scrub status=OK")
+                            Log.d("BetaModeGeneral", "stage=app_launch status=OFFLINE")
+                            statusNotice = ghOfflineMsg
+                            showCallFamilyBtn = true
+                        } else {
+                            Log.d("BetaModeGeneral", "stage=goal_scrub status=OK")
+                            val resolved = GeneralHelperSafetyLayer.resolveLaunchApp(context, transcript)
+                            if (resolved == null) {
+                                Log.d("BetaModeGeneral", "stage=app_launch status=NO_APP_MATCH")
+                                statusNotice = ghNotSureMsg
+                                showCallFamilyBtn = true
+                            } else {
+                                val (pkg, intent) = resolved
+                                GeneralHelperSession.start(safeGoal, pkg)
+                                val launched = runCatching { context.startActivity(intent) }.isSuccess
+                                if (launched) {
+                                    Log.d("BetaModeGeneral", "stage=app_launch status=LAUNCHED pkg=$pkg")
+                                    onConfirm(parsed)
+                                } else {
+                                    Log.d("BetaModeGeneral", "stage=app_launch status=LAUNCH_FAILED pkg=$pkg")
+                                    GeneralHelperSession.stop()
+                                    statusNotice = ghNotSureMsg
+                                    showCallFamilyBtn = true
+                                }
+                            }
+                        }
+                    }
                     !parsed.isSupported -> onUnsupported()
                     parsed.goalIntent == "practice_payment" -> onOpenPayment()
                     parsed.goalIntent == YouTubeBhajanGuide.GOAL_INTENT -> {
@@ -732,6 +793,21 @@ fun VoiceConfirmationScreen(
                 }
             },
         )
+        if (showCallFamilyBtn) {
+            Spacer(Modifier.height(12.dp))
+            BetaPrimaryButton(
+                text = stringResource(R.string.general_helper_call_family),
+                leadingIcon = Icons.Outlined.Call,
+                containerColor = BetaColors.Success,
+                onClick = {
+                    val num = prefs.dialableFamilyNumber()
+                    val dialIntent = Intent(Intent.ACTION_DIAL).apply {
+                        if (num.isNotBlank()) data = Uri.parse("tel:$num")
+                    }
+                    runCatching { context.startActivity(dialIntent) }
+                },
+            )
+        }
         Spacer(Modifier.height(12.dp))
         BetaSecondaryButton(
             text = stringResource(R.string.speak_again),

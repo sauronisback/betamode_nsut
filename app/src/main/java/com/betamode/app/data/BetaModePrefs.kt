@@ -112,6 +112,14 @@ class BetaModePrefs(private val context: Context) {
         get() = prefs.getBoolean(KEY_GENERAL_HELPER_CONSENT, false)
         set(value) = prefs.edit().putBoolean(KEY_GENERAL_HELPER_CONSENT, value).apply()
 
+    // Stored locally only for ACTION_DIAL "Call family" button. NEVER sent or logged.
+    var familyPhoneNumber: String
+        get() = prefs.getString(KEY_FAMILY_PHONE, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_FAMILY_PHONE, value.trim()).apply()
+
+    fun dialableFamilyNumber(): String =
+        familyPhoneNumber.filter { it.isDigit() || it == '+' }
+
     fun recordScamAlert(appName: String) {
         val next = scamAlertsTriggered + 1
         scamAlertsTriggered = next
@@ -152,6 +160,7 @@ class BetaModePrefs(private val context: Context) {
         private const val KEY_LAST_SCAM_APP = "last_scam_app"
         private const val KEY_GENERAL_HELPER_BETA = "general_helper_beta_enabled"
         private const val KEY_GENERAL_HELPER_CONSENT = "general_helper_consent_accepted"
+        private const val KEY_FAMILY_PHONE = "family_phone_number"
     }
 }
 

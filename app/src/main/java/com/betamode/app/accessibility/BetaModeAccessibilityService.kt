@@ -5,11 +5,13 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Rect
+import android.net.Uri
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import com.betamode.app.MainActivity
+import com.betamode.app.BuildConfig
 import com.betamode.app.R
 import com.betamode.app.ai.GuideDecision
 import com.betamode.app.ai.OfflineFallbackEngine
@@ -22,6 +24,13 @@ import com.betamode.app.privacy.RawUiNode
 import com.betamode.app.privacy.RemoteAccessGuard
 import com.betamode.app.privacy.SensitivePackageGuard
 import com.betamode.app.privacy.StrictAllowlistRedactor
+import com.betamode.app.safety.GeneralHelperAuditStore
+import com.betamode.app.safety.GeneralHelperChoice
+import com.betamode.app.safety.GeneralHelperGroqClient
+import com.betamode.app.safety.GeneralHelperSafetyLayer
+import com.betamode.app.safety.GeneralHelperSession
+import com.betamode.app.safety.GeneralHelperStopReason
+import com.betamode.app.safety.NotSureReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,6 +48,12 @@ class BetaModeAccessibilityService : AccessibilityService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var evalJob: Job? = null
+    private var ghEvalJob: Job? = null
+    private val generalHelperClient = GeneralHelperGroqClient()
+    private var ghLastCueText: String = ""
+    private var ghLastSpokenSig: String = ""
+    private var ghRetriedEmpty: Boolean = false
+    private var ghLastWindowClass: String = ""
 
     private lateinit var prefs: BetaModePrefs
     private lateinit var audio: BetaAudioEngine
@@ -84,12 +99,26 @@ class BetaModeAccessibilityService : AccessibilityService() {
                 }
             },
             onReplayVoice = {
-                speakCurrentStep(force = true)
+                if (GeneralHelperSession.state.value.isActive && ghLastCueText.isNotBlank()) {
+                    Log.d("BetaModeGeneral", "stage=overlay status=REPLAY_TAP screen=$ghLastWindowClass")
+                    audio.speakTextOnly(ghLastCueText)
+                } else {
+                    speakCurrentStep(force = true)
+                }
             },
             onCloseGuide = {
+                if (GeneralHelperSession.state.value.isActive) {
+                    Log.d("BetaModeGeneral", "stage=overlay status=USER_CLOSE screen=$ghLastWindowClass")
+                }
                 lastSpokenSignature = ""
                 lastTargetRect = null
                 voiceRecordingUiSeen = false
+                ghEvalJob?.cancel()
+                ghLastCueText = ""
+                ghLastSpokenSig = ""
+                ghRetriedEmpty = false
+                ghLastWindowClass = ""
+                GeneralHelperSession.stop()
                 overlay.resetDragPosition()
                 GuideSessionManager.stopSession()
                 overlay.hideAll()
@@ -165,6 +194,12 @@ class BetaModeAccessibilityService : AccessibilityService() {
         if (pkg == "com.betamode.app" || isTransientSystemUi(pkg)) return
 
         if (SensitivePackageGuard.isBlockedPackage(pkg)) {
+            if (GeneralHelperSession.state.value.isActive) {
+                ghEvalJob?.cancel()
+                val blockedRes = GeneralHelperSafetyLayer.buildSafePayload(pkg, emptyList(), "")
+                GeneralHelperAuditStore.recordPreparedPayload(pkg, blockedRes, wasSentToCloud = false)
+                GeneralHelperSession.stop(GeneralHelperStopReason.BLOCKED_SCREEN)
+            }
             clearScamShieldState(resetSnooze = true)
             lastSpokenSignature = ""
             overlay.hideAll()
@@ -173,10 +208,17 @@ class BetaModeAccessibilityService : AccessibilityService() {
 
         val session = GuideSessionManager.session.value
         if (!session.isActive) {
+            if (prefs.generalHelperBetaEnabled && GeneralHelperSession.state.value.isActive) {
+                handleGeneralHelperEvent(event, pkg)
+                return
+            }
             lastSpokenSignature = ""
             voiceRecordingUiSeen = false
             overlay.hideGuideOverlay()
             return
+        }
+        if (overlay.isStopCardShowing()) {
+            overlay.hideStopCard()
         }
 
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED && session.goalIntent == "whatsapp_voice_msg") {
@@ -1009,10 +1051,269 @@ class BetaModeAccessibilityService : AccessibilityService() {
         overlay.hideAll()
     }
 
+    private fun handleGeneralHelperEvent(event: AccessibilityEvent, pkg: String) {
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val cls = event.className?.toString()?.substringAfterLast('.').orEmpty()
+            if (cls.isNotBlank()) ghLastWindowClass = cls
+        }
+        if (GeneralHelperSafetyLayer.isBlockedPackage(pkg)) {
+            Log.d("BetaModeGeneral", "stage=payload status=BLOCKED reason=SENSITIVE_APP screen=$ghLastWindowClass pkg=$pkg")
+            ghEvalJob?.cancel()
+            val blockedRes = GeneralHelperSafetyLayer.buildSafePayload(pkg, emptyList(), "")
+            GeneralHelperAuditStore.recordPreparedPayload(pkg, blockedRes, wasSentToCloud = false)
+            GeneralHelperSession.stop(GeneralHelperStopReason.BLOCKED_SCREEN)
+            overlay.hideAll()
+            audio.speakTextOnly(localizedResources().getString(R.string.general_helper_blocked))
+            return
+        }
+        val delayMs = when (event.eventType) {
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> 450L
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> 350L
+            else -> return
+        }
+        ghEvalJob?.cancel()
+        ghEvalJob = scope.launch {
+            delay(delayMs)
+            evaluateGeneralHelper()
+        }
+    }
+
+    private suspend fun evaluateGeneralHelper() {
+        val gh = GeneralHelperSession.state.value
+        if (!gh.isActive || !prefs.generalHelperBetaEnabled) return
+
+        val root = rootInActiveWindow ?: run {
+            Log.d("BetaModeGeneral", "stage=screen_capture status=NULL_ROOT screen=$ghLastWindowClass")
+            return
+        }
+        val pkg = root.packageName?.toString().orEmpty()
+        if (pkg == "com.betamode.app" || isTransientSystemUi(pkg)) {
+            Log.d("BetaModeGeneral", "stage=screen_capture status=SKIPPED_PKG screen=$ghLastWindowClass pkg=$pkg")
+            return
+        }
+
+        val rawNodes = extractVisibleNodes(root)
+        if (rawNodes.size <= 2 && !ghRetriedEmpty) {
+            Log.d("BetaModeGeneral", "stage=screen_capture status=RETRY_FEW_NODES screen=$ghLastWindowClass pkg=$pkg nodes=${rawNodes.size}")
+            ghRetriedEmpty = true
+            delay(300L)
+            evaluateGeneralHelper()
+            return
+        }
+        ghRetriedEmpty = false
+        Log.d("BetaModeGeneral", "stage=screen_capture status=OK screen=$ghLastWindowClass pkg=$pkg nodes=${rawNodes.size}")
+
+        val safeGoal = GeneralHelperSafetyLayer.scrubGoal(gh.scrubbedGoal)
+        if (safeGoal == null) {
+            Log.d("BetaModeGeneral", "stage=goal_scrub status=REJECTED reason=DEFENSE_IN_DEPTH")
+            stopGeneralHelper(R.string.general_helper_not_sure, GeneralHelperStopReason.UNSAFE_GOAL)
+            return
+        }
+
+        val result = GeneralHelperSafetyLayer.buildSafePayload(pkg, rawNodes, safeGoal)
+        if (result.isBlocked) {
+            Log.d("BetaModeGeneral", "stage=payload status=BLOCKED reason=${result.blockedReason} screen=$ghLastWindowClass pkg=$pkg")
+            GeneralHelperAuditStore.recordPreparedPayload(pkg, result, wasSentToCloud = false)
+            GeneralHelperSession.stop(GeneralHelperStopReason.BLOCKED_SCREEN)
+            overlay.hideAll()
+            audio.speakTextOnly(localizedResources().getString(R.string.general_helper_blocked))
+            return
+        }
+
+        val payload = result.payload ?: return
+        val labels = payload.controls.map { it.label }.toSet()
+        val tabHint = when {
+            pkg.contains("clock") && "Add alarm" in labels -> "alarm_tab"
+            pkg.contains("clock") && "Lap" in labels && "Start" in labels -> "stopwatch_tab"
+            pkg.contains("clock") && "Save" in labels && "Cancel" in labels -> "alarm_edit"
+            pkg.contains("clock") && "Start timer" in labels -> "timer_tab"
+            pkg.contains("clock") && "Add city" in labels -> "world_clock_tab"
+            else -> "default"
+        }
+        val sig = GeneralHelperSession.screenSignature(payload)
+        if (GeneralHelperSession.verifyScreenChangedIfAwaiting(sig) == GeneralHelperStopReason.MAX_MISSES) {
+            Log.d("BetaModeGeneral", "stage=payload status=MAX_MISSES screen=$ghLastWindowClass tab=$tabHint pkg=$pkg controls=${payload.controls.size}")
+            GeneralHelperAuditStore.recordPreparedPayload(pkg, result, wasSentToCloud = false)
+            stopGeneralHelper(R.string.general_helper_not_sure, GeneralHelperStopReason.MAX_MISSES)
+            return
+        }
+
+        if (!GeneralHelperSession.isOnline(this)) {
+            Log.d("BetaModeGeneral", "stage=payload status=OFFLINE screen=$ghLastWindowClass tab=$tabHint pkg=$pkg controls=${payload.controls.size}")
+            GeneralHelperAuditStore.recordPreparedPayload(pkg, result, wasSentToCloud = false)
+            stopGeneralHelper(R.string.general_helper_offline, GeneralHelperStopReason.OFFLINE)
+            return
+        }
+
+        if (GeneralHelperSession.state.value.stepCount >= GeneralHelperSession.MAX_STEPS) {
+            Log.d("BetaModeGeneral", "stage=payload status=MAX_STEPS screen=$ghLastWindowClass tab=$tabHint pkg=$pkg controls=${payload.controls.size}")
+            GeneralHelperAuditStore.recordPreparedPayload(pkg, result, wasSentToCloud = false)
+            stopGeneralHelper(R.string.general_helper_stopped_steps, GeneralHelperStopReason.MAX_STEPS)
+            return
+        }
+
+        if (payload.controls.isEmpty()) {
+            Log.d("BetaModeGeneral", "stage=payload status=EMPTY screen=$ghLastWindowClass tab=$tabHint pkg=$pkg controls=0")
+            GeneralHelperAuditStore.recordPreparedPayload(pkg, result, wasSentToCloud = false)
+            stopGeneralHelper(R.string.general_helper_not_sure, GeneralHelperStopReason.MODEL_NOT_SURE)
+            return
+        }
+
+        val hasApiKey = BuildConfig.GROQ_API_KEY.isNotBlank()
+        GeneralHelperAuditStore.recordPreparedPayload(pkg, result, wasSentToCloud = hasApiKey)
+        Log.d(
+            "BetaModeGeneral",
+            "stage=payload status=READY screen=$ghLastWindowClass tab=$tabHint pkg=$pkg controls=${payload.controls.size} step=${GeneralHelperSession.state.value.stepCount} hasApiKey=$hasApiKey",
+        )
+
+        val choice = generalHelperClient.decideNextStep(payload, result.exactJsonPayload)
+        val latest = GeneralHelperSession.state.value
+        if (!latest.isActive) return
+
+        val res = localizedResources()
+        when (choice) {
+            is GeneralHelperChoice.Tap -> {
+                val ctrl = payload.controls.firstOrNull { it.n == choice.controlNumber }
+                val nodeIdx = result.indexByControlNumber[choice.controlNumber]
+                val target = nodeIdx?.let { idx -> rawNodes.firstOrNull { it.index == idx } }
+                if (ctrl == null || target == null) {
+                    Log.d("BetaModeGeneral", "stage=overlay status=TARGET_MISSING screen=$ghLastWindowClass tab=$tabHint n=${choice.controlNumber}")
+                    stopGeneralHelper(R.string.general_helper_not_sure, GeneralHelperStopReason.BAD_RESPONSE)
+                    return
+                }
+                if (GeneralHelperSession.recordGuidedStep(sig) == GeneralHelperStopReason.MAX_STEPS) {
+                    stopGeneralHelper(R.string.general_helper_stopped_steps, GeneralHelperStopReason.MAX_STEPS)
+                    return
+                }
+                val cue = if (ctrl.label == "SEARCH_BOX") {
+                    res.getString(R.string.general_helper_tap_search_box)
+                } else {
+                    res.getString(R.string.general_helper_tap_label, ctrl.label)
+                }
+                ghLastCueText = cue
+                overlay.showSpotlight(
+                    targetRect = target.toRect(),
+                    primaryText = cue,
+                    secondaryText = "",
+                    showAlternativeButton = false,
+                    forceTopBanner = ctrl.role == "search_box" || rawNodes.any { it.isEditable },
+                )
+                Log.d(
+                    "BetaModeGeneral",
+                    "stage=overlay status=SHOWN screen=$ghLastWindowClass tab=$tabHint controls=${payload.controls.size} step=${GeneralHelperSession.state.value.stepCount} n=${ctrl.n} role=${ctrl.role} label='${ctrl.label}'",
+                )
+                val stepSig = "${latest.scrubbedGoal}|${latest.stepCount}|$pkg|tap|${ctrl.n}|${ctrl.label}"
+                if (stepSig != ghLastSpokenSig) {
+                    ghLastSpokenSig = stepSig
+                    audio.speakTextOnly(cue)
+                }
+            }
+            GeneralHelperChoice.Scroll -> {
+                if (GeneralHelperSession.recordGuidedStep(sig) == GeneralHelperStopReason.MAX_STEPS) {
+                    stopGeneralHelper(R.string.general_helper_stopped_steps, GeneralHelperStopReason.MAX_STEPS)
+                    return
+                }
+                val cue = res.getString(R.string.general_helper_scroll)
+                ghLastCueText = cue
+                overlay.showSpotlight(
+                    targetRect = null,
+                    primaryText = cue,
+                    secondaryText = "",
+                    showAlternativeButton = false,
+                    forceTopBanner = true,
+                    isScrollCue = true,
+                )
+                Log.d(
+                    "BetaModeGeneral",
+                    "stage=overlay status=SHOWN screen=$ghLastWindowClass tab=$tabHint controls=${payload.controls.size} step=${GeneralHelperSession.state.value.stepCount} choice=SCROLL",
+                )
+                val stepSig = "${latest.scrubbedGoal}|${latest.stepCount}|$pkg|scroll"
+                if (stepSig != ghLastSpokenSig) {
+                    ghLastSpokenSig = stepSig
+                    audio.speakTextOnly(cue)
+                }
+            }
+            GeneralHelperChoice.Back -> {
+                if (GeneralHelperSession.recordGuidedStep(sig) == GeneralHelperStopReason.MAX_STEPS) {
+                    stopGeneralHelper(R.string.general_helper_stopped_steps, GeneralHelperStopReason.MAX_STEPS)
+                    return
+                }
+                val cue = res.getString(R.string.general_helper_back)
+                ghLastCueText = cue
+                overlay.showSpotlight(
+                    targetRect = null,
+                    primaryText = cue,
+                    secondaryText = "",
+                    showAlternativeButton = false,
+                    forceTopBanner = true,
+                )
+                Log.d(
+                    "BetaModeGeneral",
+                    "stage=overlay status=SHOWN screen=$ghLastWindowClass tab=$tabHint controls=${payload.controls.size} step=${GeneralHelperSession.state.value.stepCount} choice=BACK",
+                )
+                val stepSig = "${latest.scrubbedGoal}|${latest.stepCount}|$pkg|back"
+                if (stepSig != ghLastSpokenSig) {
+                    ghLastSpokenSig = stepSig
+                    audio.speakTextOnly(cue)
+                }
+            }
+            is GeneralHelperChoice.NotSure -> {
+                val msgRes = if (choice.reason == NotSureReason.OFFLINE) {
+                    R.string.general_helper_offline
+                } else {
+                    R.string.general_helper_not_sure
+                }
+                stopGeneralHelper(msgRes, GeneralHelperSession.mapNotSureReason(choice.reason))
+            }
+        }
+    }
+
+    private fun stopGeneralHelper(messageResId: Int, reason: GeneralHelperStopReason) {
+        Log.d("BetaModeGeneral", "stage=overlay status=STOPPED screen=$ghLastWindowClass reason=$reason")
+        ghEvalJob?.cancel()
+        ghLastSpokenSig = ""
+        ghLastCueText = ""
+        ghRetriedEmpty = false
+        GeneralHelperSession.stop(reason)
+        val res = localizedResources()
+        val msg = res.getString(messageResId)
+        val callLabel = res.getString(R.string.general_helper_call_family)
+        val closeLabel = res.getString(R.string.general_helper_close)
+        overlay.showGeneralHelperStopCard(
+            titleText = msg,
+            callFamilyText = callLabel,
+            closeText = closeLabel,
+            onCallFamily = {
+                Log.d("BetaModeGeneral", "stage=overlay status=STOP_CARD_CALL_FAMILY")
+                audio.stopPlayback()
+                overlay.hideStopCard()
+                launchCallFamilyDialer()
+            },
+            onClose = {
+                Log.d("BetaModeGeneral", "stage=overlay status=STOP_CARD_CLOSE")
+                audio.stopPlayback()
+                overlay.hideAll()
+            },
+        )
+        audio.speakTextOnly(msg)
+    }
+
+    private fun launchCallFamilyDialer() {
+        // Strictly local ACTION_DIAL with PIN-locked family number. NEVER log or transmit the number.
+        val num = prefs.dialableFamilyNumber()
+        val intent = Intent(Intent.ACTION_DIAL).apply {
+            if (num.isNotBlank()) data = Uri.parse("tel:$num")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { startActivity(intent) }
+    }
+
     override fun onDestroy() {
         _isConnected.value = false
         activeInstance = null
         evalJob?.cancel()
+        ghEvalJob?.cancel()
+        GeneralHelperSession.stop()
         scope.cancel()
         if (::overlay.isInitialized) overlay.hideAll()
         if (::audio.isInitialized) audio.release()

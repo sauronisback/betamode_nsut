@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -57,6 +58,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -77,6 +79,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -950,6 +953,8 @@ fun FamilyDashboardScreen(
     var largeText by remember { mutableStateOf(prefs.largestText) }
     var scamShield by remember { mutableStateOf(prefs.scamShieldEnabled) }
     var generalHelperBeta by remember { mutableStateOf(prefs.generalHelperBetaEnabled) }
+    var familyPhoneDraft by remember { mutableStateOf(prefs.familyPhoneNumber) }
+    var phoneSavedToast by remember { mutableStateOf(false) }
     var showBetaConsentDialog by remember { mutableStateOf(false) }
     val scamAlertCount by ScamShieldState.alertCount.collectAsState()
     val lastScamApp by ScamShieldState.lastApp.collectAsState()
@@ -1088,43 +1093,87 @@ fun FamilyDashboardScreen(
             shape = RoundedCornerShape(18.dp),
             color = BetaColors.Surface,
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(BetaColors.BlueMist),
-                    contentAlignment = Alignment.Center,
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(BetaColors.BlueMist),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Outlined.Visibility, contentDescription = null, tint = BetaColors.Primary)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.family_general_helper_beta),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BetaColors.Ink,
+                        )
+                        Text(
+                            text = stringResource(R.string.family_general_helper_beta_desc),
+                            fontSize = 13.5.sp,
+                            color = BetaColors.InkMuted,
+                        )
+                    }
+                    Switch(
+                        checked = generalHelperBeta,
+                        onCheckedChange = { wantOn ->
+                            if (wantOn) {
+                                showBetaConsentDialog = true
+                            } else {
+                                generalHelperBeta = false
+                                prefs.generalHelperBetaEnabled = false
+                            }
+                        },
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.family_call_number_label),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BetaColors.TitleNavy,
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(Icons.Outlined.Visibility, contentDescription = null, tint = BetaColors.Primary)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.family_general_helper_beta),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = BetaColors.Ink,
+                    OutlinedTextField(
+                        value = familyPhoneDraft,
+                        onValueChange = {
+                            familyPhoneDraft = it
+                            phoneSavedToast = false
+                        },
+                        placeholder = { Text(stringResource(R.string.family_call_number_hint)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        text = stringResource(R.string.family_general_helper_beta_desc),
-                        fontSize = 13.5.sp,
-                        color = BetaColors.InkMuted,
-                    )
+                    Button(
+                        onClick = {
+                            // Stored strictly locally for ACTION_DIAL; never logged or sent
+                            prefs.familyPhoneNumber = familyPhoneDraft
+                            phoneSavedToast = true
+                        },
+                    ) {
+                        Text(stringResource(R.string.family_call_number_save))
+                    }
                 }
-                Switch(
-                    checked = generalHelperBeta,
-                    onCheckedChange = { wantOn ->
-                        if (wantOn) {
-                            showBetaConsentDialog = true
-                        } else {
-                            generalHelperBeta = false
-                            prefs.generalHelperBetaEnabled = false
-                        }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (phoneSavedToast) {
+                        stringResource(R.string.family_call_number_saved)
+                    } else {
+                        stringResource(R.string.family_call_number_note)
                     },
+                    fontSize = 12.5.sp,
+                    color = if (phoneSavedToast) BetaColors.Success else BetaColors.InkMuted,
                 )
             }
         }
@@ -1431,7 +1480,11 @@ fun WhatAiSeesScreen(onBack: () -> Unit) {
 
         Spacer(Modifier.height(12.dp))
         Text(
-            text = if (snapshot.wasSentToCloud) "Exact payload sent:" else "Exact payload (Not sent):",
+            text = if (snapshot.wasSentToCloud) {
+                stringResource(R.string.ai_payload_sent_header)
+            } else {
+                stringResource(R.string.ai_payload_not_sent_header)
+            },
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = BetaColors.TitleNavy,

@@ -39,6 +39,7 @@ class SpotlightOverlayController(
     private var ringView: SpotlightRingView? = null
     private var bubbleView: View? = null
     private var scamShieldView: View? = null
+    private var stopCardView: View? = null
 
     private var userDraggedY: Int? = null
     private var userDraggedX: Int? = null
@@ -202,6 +203,137 @@ class SpotlightOverlayController(
     fun hideAll() {
         hideGuideOverlay()
         hideScamShield()
+        hideStopCard()
+    }
+
+    fun isStopCardShowing(): Boolean = stopCardView != null
+
+    fun hideStopCard() {
+        stopCardView?.let {
+            try {
+                windowManager.removeView(it)
+            } catch (_: Exception) {
+            }
+        }
+        stopCardView = null
+    }
+
+    fun showGeneralHelperStopCard(
+        titleText: String,
+        callFamilyText: String,
+        closeText: String,
+        onCallFamily: () -> Unit,
+        onClose: () -> Unit,
+    ) {
+        hideGuideOverlay()
+        hideStopCard()
+
+        val screenW = context.resources.displayMetrics.widthPixels
+        val cardWidth = (screenW * 0.90f).toInt()
+
+        val root = FrameLayout(context).apply {
+            setBackgroundColor("#66141B24".toColorInt())
+            isClickable = true
+        }
+
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(22), dp(22), dp(22), dp(20))
+            background = GradientDrawable().apply {
+                setColor("#FFFDFB".toColorInt())
+                setStroke(dp(2), "#1B3B55".toColorInt())
+                cornerRadius = dp(24).toFloat()
+            }
+            elevation = dp(14).toFloat()
+            layoutParams = FrameLayout.LayoutParams(
+                cardWidth,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER,
+            )
+        }
+
+        val title = TextView(context).apply {
+            text = titleText
+            setTextColor("#1B3B55".toColorInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (prefs.largestText) 22f else 20f)
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setLineSpacing(dp(4).toFloat(), 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+        }
+        card.addView(title)
+
+        val callBtn = TextView(context).apply {
+            text = callFamilyText
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor("#1B6B3A".toColorInt())
+                cornerRadius = dp(20).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(56),
+            ).apply {
+                topMargin = dp(18)
+            }
+            setOnClickListener { onCallFamily() }
+        }
+        card.addView(callBtn)
+
+        val closeBtn = TextView(context).apply {
+            text = closeText
+            setTextColor("#42525E".toColorInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                setStroke(dp(1), "#9AA7B2".toColorInt())
+                cornerRadius = dp(20).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(48),
+            ).apply {
+                topMargin = dp(10)
+            }
+            setOnClickListener { onClose() }
+        }
+        card.addView(closeBtn)
+
+        root.addView(card)
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
+        }
+
+        try {
+            windowManager.addView(root, params)
+            stopCardView = root
+        } catch (_: Exception) {
+        }
     }
 
     fun isScamShieldShowing(): Boolean = scamShieldView != null
