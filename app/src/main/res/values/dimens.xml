@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="bm_screen_padding">20dp</dimen>
+    <dimen name="bm_home_padding">16dp</dimen>
+    <dimen name="bm_button_primary_height">56dp</dimen>
+    <dimen name="bm_button_secondary_height">52dp</dimen>
+    <dimen name="bm_input_height">56dp</dimen>
+    <dimen name="bm_mic_size">152dp</dimen>
+    <dimen name="bm_mic_halo_size">192dp</dimen>
+    <dimen name="bm_home_payment_card_height">80dp</dimen>
+    <dimen name="bm_home_tile_height">148dp</dimen>
+    <dimen name="bm_banner_margin">12dp</dimen>
+    <dimen name="bm_banner_button_height">48dp</dimen>
+    <dimen name="bm_ring_stroke">4dp</dimen>
+    <dimen name="bm_text_caption">14sp</dimen>
+    <dimen name="bm_text_label">16sp</dimen>
+    <dimen name="bm_text_body">18sp</dimen>
+    <dimen name="bm_text_button">20sp</dimen>
+    <dimen name="bm_text_heading">22sp</dimen>
+    <dimen name="bm_text_quote">24sp</dimen>
+    <dimen name="bm_text_title">28sp</dimen>
+    <dimen name="bm_text_display">32sp</dimen>
+    <dimen name="bm_text_amount">48sp</dimen>
+</resources>

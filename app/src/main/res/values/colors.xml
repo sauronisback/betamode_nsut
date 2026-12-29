@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bm_background">#F7F3E7</color> <!-- page background -->
+    <color name="bm_surface">#FFFDF6</color> <!-- cards, secondary buttons -->
+    <color name="bm_ink">#1F2A30</color> <!-- main text -->
+    <color name="bm_ink_muted">#55615F</color> <!-- captions, helper text -->
+    <color name="bm_title_navy">#183E5C</color> <!-- titles, secondary button text -->
+    <color name="bm_primary">#24557A</color> <!-- main buttons, mic -->
+    <color name="bm_banner">#1B3B55</color> <!-- guide banner -->
+    <color name="bm_banner_sub">#D5DFE6</color> <!-- Roman line on banner -->
+    <color name="bm_ring">#1A84F0</color> <!-- spotlight ring on the target -->
+    <color name="bm_success">#35694F</color> <!-- confirm button, ticks -->
+    <color name="bm_success_mist">#DDEFE2</color> <!-- success cards -->
+    <color name="bm_success_tint">#CDE7D5</color> <!-- payment card on home -->
+    <color name="bm_blue_mist">#DCEAF6</color> <!-- photo tile, icon chips -->
+    <color name="bm_peach">#F6D5C3</color> <!-- number tile -->
+    <color name="bm_amber_mist">#FBEBBC</color> <!-- demo banner, pending, wrong tap -->
+    <color name="bm_amber">#EFC15A</color> <!-- wrong tap button and border -->
+    <color name="bm_amber_ink">#453311</color> <!-- text on amber -->
+    <color name="bm_danger">#86333F</color> <!-- scam and wrong PIN text -->
+    <color name="bm_danger_mist">#F8DEDA</color> <!-- scam and error cards -->
+    <color name="bm_outline">#8A979E</color> <!-- input borders -->
+    <color name="bm_disabled">#E9E3D2</color> <!-- disabled button fill -->
+</resources>
