@@ -51,6 +51,7 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -59,6 +60,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import com.betamode.app.safety.GeneralHelperAuditStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -946,6 +949,8 @@ fun FamilyDashboardScreen(
 ) {
     var largeText by remember { mutableStateOf(prefs.largestText) }
     var scamShield by remember { mutableStateOf(prefs.scamShieldEnabled) }
+    var generalHelperBeta by remember { mutableStateOf(prefs.generalHelperBetaEnabled) }
+    var showBetaConsentDialog by remember { mutableStateOf(false) }
     val scamAlertCount by ScamShieldState.alertCount.collectAsState()
     val lastScamApp by ScamShieldState.lastApp.collectAsState()
     val context = LocalContext.current
@@ -1074,6 +1079,79 @@ fun FamilyDashboardScreen(
                     }
                 }
             }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = BetaColors.Surface,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(BetaColors.BlueMist),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Visibility, contentDescription = null, tint = BetaColors.Primary)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.family_general_helper_beta),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BetaColors.Ink,
+                    )
+                    Text(
+                        text = stringResource(R.string.family_general_helper_beta_desc),
+                        fontSize = 13.5.sp,
+                        color = BetaColors.InkMuted,
+                    )
+                }
+                Switch(
+                    checked = generalHelperBeta,
+                    onCheckedChange = { wantOn ->
+                        if (wantOn) {
+                            showBetaConsentDialog = true
+                        } else {
+                            generalHelperBeta = false
+                            prefs.generalHelperBetaEnabled = false
+                        }
+                    },
+                )
+            }
+        }
+
+        if (showBetaConsentDialog) {
+            AlertDialog(
+                onDismissRequest = { showBetaConsentDialog = false },
+                title = { Text(stringResource(R.string.family_general_helper_consent_title)) },
+                text = { Text(stringResource(R.string.family_general_helper_consent_body)) },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showBetaConsentDialog = false
+                            prefs.generalHelperConsentAccepted = true
+                            prefs.generalHelperBetaEnabled = true
+                            generalHelperBeta = true
+                        },
+                    ) {
+                        Text(stringResource(R.string.family_general_helper_consent_agree))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showBetaConsentDialog = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
         }
 
         Spacer(Modifier.height(20.dp))
@@ -1242,7 +1320,7 @@ fun LanguageSettingsScreen(prefs: BetaModePrefs, onBack: () -> Unit) {
 // D3: What AI Sees (Illustrative before first run -> Real live audit after!)
 @Composable
 fun WhatAiSeesScreen(onBack: () -> Unit) {
-    val snapshot by PrivacyAuditStore.snapshot.collectAsState()
+    val snapshot by GeneralHelperAuditStore.snapshot.collectAsState()
 
     Column(
         modifier = Modifier
@@ -1260,32 +1338,51 @@ fun WhatAiSeesScreen(onBack: () -> Unit) {
         Text(stringResource(R.string.family_ai_sees), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = BetaColors.TitleNavy)
         Spacer(Modifier.height(10.dp))
 
-        if (snapshot.isIllustrative) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = BetaColors.AmberMist,
-            ) {
-                Text(
-                    text = "ⓘ  ${stringResource(R.string.ai_illustrative)}",
-                    modifier = Modifier.padding(12.dp),
-                    fontSize = 14.sp,
-                    color = BetaColors.AmberInk,
-                )
+        when {
+            snapshot.blockedReason != null -> {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = BetaColors.DangerMist,
+                ) {
+                    Text(
+                        text = "⊘  Not sent — screen blocked locally (${snapshot.blockedReason}: ${snapshot.appPackage})",
+                        modifier = Modifier.padding(12.dp),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BetaColors.Danger,
+                    )
+                }
             }
-        } else {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = BetaColors.SuccessMist,
-            ) {
-                Text(
-                    text = "✓  LIVE SESSION AUDIT (${snapshot.appPackage})",
-                    modifier = Modifier.padding(12.dp),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = BetaColors.Success,
-                )
+            snapshot.wasSentToCloud -> {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = BetaColors.BlueMist,
+                ) {
+                    Text(
+                        text = "➤  Sent online (${snapshot.appPackage})",
+                        modifier = Modifier.padding(12.dp),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BetaColors.TitleNavy,
+                    )
+                }
+            }
+            else -> {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = BetaColors.SuccessMist,
+                ) {
+                    Text(
+                        text = "✓  ${stringResource(R.string.ai_not_sent_banner)}",
+                        modifier = Modifier.padding(12.dp),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BetaColors.Success,
+                    )
+                }
             }
         }
 
@@ -1295,56 +1392,62 @@ fun WhatAiSeesScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Sent column
             Surface(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(20.dp),
                 color = BetaColors.BlueMist,
             ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("➤ ${stringResource(R.string.ai_sent)}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = BetaColors.TitleNavy)
-                    Text("${snapshot.totalSent}", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = BetaColors.TitleNavy)
-                    snapshot.sentSummaryItems.forEach { item ->
-                        AuditChip(item)
-                    }
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (snapshot.wasSentToCloud) stringResource(R.string.ai_sent) else stringResource(R.string.ai_not_sent_label),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BetaColors.TitleNavy,
+                    )
+                    Text("${snapshot.controlCount}", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = BetaColors.TitleNavy)
+                    AuditChip("Short button/tab/icon labels")
                 }
             }
 
-            // Dropped column
             Surface(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(20.dp),
                 color = BetaColors.DangerMist,
             ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("✕ ${stringResource(R.string.ai_dropped)}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = BetaColors.Danger)
                     Text("${snapshot.totalDropped}", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = BetaColors.Danger)
-                    AuditChip("Chat texts: ${snapshot.droppedNonInteractiveTexts}")
-                    AuditChip("Contact names: ${snapshot.droppedContactNames}")
-                    AuditChip("Numbers: ${snapshot.droppedPhoneNumbers}")
-                    AuditChip("Typed fields: ${snapshot.droppedTypedFields}")
-                    AuditChip("Other labels: ${snapshot.droppedRedactedLabels}")
+                    AuditChip("Banned actions: ${snapshot.droppedBanned}")
+                    AuditChip("Unknown/unsafe: ${snapshot.droppedUnsafeOrUnknown}")
+                    AuditChip("Typed inputs: ${snapshot.droppedInputs}")
+                    AuditChip("Text/list items: ${snapshot.droppedNonInteractiveOrText}")
+                    AuditChip("Dupes/over 30: ${snapshot.droppedDuplicatesOrCap}")
                 }
             }
         }
 
         Spacer(Modifier.height(14.dp))
-        Text(stringResource(R.string.ai_explain), fontSize = 15.sp, color = BetaColors.InkMuted)
+        Text(stringResource(R.string.ai_explain_beta), fontSize = 15.sp, color = BetaColors.InkMuted)
 
-        if (!snapshot.isIllustrative) {
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = BetaColors.Surface,
-            ) {
-                Text(
-                    text = snapshot.sentJsonPreview,
-                    modifier = Modifier.padding(12.dp),
-                    fontSize = 12.sp,
-                    color = BetaColors.Ink,
-                )
-            }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = if (snapshot.wasSentToCloud) "Exact payload sent:" else "Exact payload (Not sent):",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = BetaColors.TitleNavy,
+        )
+        Spacer(Modifier.height(6.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = BetaColors.Surface,
+        ) {
+            Text(
+                text = if (snapshot.exactJsonPayload.isNotBlank()) snapshot.exactJsonPayload else "{}",
+                modifier = Modifier.padding(12.dp),
+                fontSize = 12.sp,
+                color = BetaColors.Ink,
+            )
         }
     }
 }

@@ -318,4 +318,12 @@
     <string name="youtube_offline_msg_roman">YouTube ke liye internet chahiye. Wi-Fi ya data chalu karein.</string>
     <string name="youtube_missing_msg">इस फ़ोन में YouTube ऐप नहीं मिला।</string>
     <string name="youtube_started_toast">YouTube पर भजन शुरू हो गया है</string>
+    <string name="family_general_helper_beta">General helper (beta)</string>
+    <string name="family_general_helper_beta_desc">OFF by default · short button labels only when turned on</string>
+    <string name="family_general_helper_consent_title">General helper (beta) consent</string>
+    <string name="family_general_helper_consent_body">When enabled later, only short screen button, tab, and icon labels (at most 30 controls) are sent online to suggest the next step. Messages, typed text, list or card content, names, numbers, and banking, UPI, SMS, password, OTP, CVV, or PIN screens are blocked on this phone and never sent. The 7 core workflows and YouTube bhajan always stay 100% offline.</string>
+    <string name="family_general_helper_consent_agree">I agree &amp; turn on</string>
+    <string name="ai_not_sent_banner">Not sent — nothing left this phone</string>
+    <string name="ai_not_sent_label">Not sent</string>
+    <string name="ai_explain_beta">When nothing is sent, the 7 workflows and YouTube run 100% on this phone. If General helper (beta) sends a request, the full exact payload appears here with zero truncation.</string>
 </resources>

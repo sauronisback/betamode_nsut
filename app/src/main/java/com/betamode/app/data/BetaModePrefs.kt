@@ -103,6 +103,15 @@ class BetaModePrefs(private val context: Context) {
         get() = prefs.getString(KEY_LAST_SCAM_APP, "") ?: ""
         set(value) = prefs.edit().putString(KEY_LAST_SCAM_APP, value).apply()
 
+    // General Helper (beta): OFF by default; requires explicit family consent before enabling
+    var generalHelperBetaEnabled: Boolean
+        get() = prefs.getBoolean(KEY_GENERAL_HELPER_BETA, false)
+        set(value) = prefs.edit().putBoolean(KEY_GENERAL_HELPER_BETA, value).apply()
+
+    var generalHelperConsentAccepted: Boolean
+        get() = prefs.getBoolean(KEY_GENERAL_HELPER_CONSENT, false)
+        set(value) = prefs.edit().putBoolean(KEY_GENERAL_HELPER_CONSENT, value).apply()
+
     fun recordScamAlert(appName: String) {
         val next = scamAlertsTriggered + 1
         scamAlertsTriggered = next
@@ -141,6 +150,8 @@ class BetaModePrefs(private val context: Context) {
         private const val KEY_SCAM_SHIELD_ENABLED = "scam_shield_enabled"
         private const val KEY_SCAM_ALERTS_TRIGGERED = "scam_alerts_triggered"
         private const val KEY_LAST_SCAM_APP = "last_scam_app"
+        private const val KEY_GENERAL_HELPER_BETA = "general_helper_beta_enabled"
+        private const val KEY_GENERAL_HELPER_CONSENT = "general_helper_consent_accepted"
     }
 }
 
