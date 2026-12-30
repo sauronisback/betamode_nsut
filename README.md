@@ -20,6 +20,8 @@
   <a href="#privacy-table">Privacy</a>
   &nbsp;·&nbsp;
   <a href="#setup-clone-to-first-demo">Setup</a>
+  &nbsp;·&nbsp;
+  <a href="https://drive.google.com/file/d/1_0lmIJLTEXKqSs8jMLbcfCFAMkt5ip5z/view?usp=drive_link">Presentation</a>
 </p>
 
 Maa wants to send a photo on WhatsApp or listen to a bhajan on YouTube.  
