@@ -11,7 +11,7 @@
 
 <p align="center">
   <!-- Replace docs/media/demo.mp4 with a YouTube link if you upload a longer walkthrough -->
-  <a href="docs/media/demo.mp4"><strong>▶ Watch the demo</strong></a>
+  <a href="#"><strong>▶ Watch the demo</strong></a>
   &nbsp;·&nbsp;
   <a href="#what-she-can-say">What She Can Say</a>
   &nbsp;·&nbsp;
