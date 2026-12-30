@@ -4,13 +4,14 @@
 *So you don't have to get on a call every time Maa needs help using her phone.*
 
 <p align="center">
-  <!-- Replace with your recorded GIF at docs/media/demo.gif -->
-  <img src="docs/media/demo.gif" alt="Beta Mode demo: voice prompt to live spotlight guide" width="300" />
+  <a href="docs/media/demo.mp4">
+    <img src="docs/media/demo.gif" alt="Beta Mode demo: Maa asks in Hindi, spotlight ring guides WhatsApp photo send, she taps it herself" width="760" />
+  </a>
 </p>
 
 <p align="center">
-  <!-- Replace # with your hosted demo video URL -->
-  <a href="#"><strong>▶ Watch the demo</strong></a>
+  <!-- Replace docs/media/demo.mp4 with a YouTube link if you upload a longer walkthrough -->
+  <a href="docs/media/demo.mp4"><strong>▶ Watch the demo</strong></a>
   &nbsp;·&nbsp;
   <a href="#what-she-can-say">What She Can Say</a>
   &nbsp;·&nbsp;
