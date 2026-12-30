@@ -76,7 +76,7 @@ Voice input uses Android's `SpeechRecognizer` (with system dialog fallback) acro
 
 | 1. Home (Mic) | 2. Confirm | 3. Spotlight in WhatsApp | 4. Attach / Gallery | 5. Send & Done |
 | :---: | :---: | :---: | :---: | :---: |
-| ![Home screen](docs/media/step-1-home.png) | ![Voice confirm](docs/media/step-2-confirm.png) | ![WhatsApp spotlight](docs/media/step-3-whatsapp-search.png) | ![Attach photo](docs/media/step-4-attach.png) | ![Done screen](docs/media/step-5-done.png) |
+| ![Home screen](docs/media/mic.jpg) | ![Voice confirm](docs/media/confirmation.jpg) | ![WhatsApp spotlight](docs/media/spotlight.jpg) | ![Attach photo](docs/media/attached.jpg) | ![Done screen](docs/media/sent.jpg) |
 
 *(Placeholder paths — see the recording checklist below to capture these on your phone.)*
 
