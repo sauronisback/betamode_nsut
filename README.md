@@ -11,7 +11,7 @@
 
 <p align="center">
   <!-- Replace docs/media/demo.mp4 with a YouTube link if you upload a longer walkthrough -->
-  <a href="#"><strong>▶ Watch the Product review by our family members</strong></a>
+  <a href="https://drive.google.com/file/d/1rPuiMVPLsauWDsRSHPXBCXwCQGzMIiSy/view?usp=drive_link"><strong>▶ Watch the Product review by our family members</strong></a>
   &nbsp;·&nbsp;
   <a href="#what-she-can-say">What She Can Say</a>
   &nbsp;·&nbsp;
@@ -21,7 +21,7 @@
   &nbsp;·&nbsp;
   <a href="#setup-clone-to-first-demo">Setup</a>
   &nbsp;·&nbsp;
-  <a href="https://drive.google.com/file/d/1_0lmIJLTEXKqSs8jMLbcfCFAMkt5ip5z/view?usp=drive_link">Presentation</a>
+  <a href="https://drive.google.com/file/d/12hmE9FVUtYdoorIPstB94KyoUDyAamm7/view?usp=drive_link">Presentation PPT</a>
 </p>
 
 Maa wants to send a photo on WhatsApp or listen to a bhajan on YouTube.  
