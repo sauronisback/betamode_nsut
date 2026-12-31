@@ -13,6 +13,8 @@
   <!-- Replace docs/media/demo.mp4 with a YouTube link if you upload a longer walkthrough -->
   <a href="https://drive.google.com/file/d/1rPuiMVPLsauWDsRSHPXBCXwCQGzMIiSy/view?usp=drive_link"><strong>▶ Watch the Product review by our family members</strong></a>
   &nbsp;·&nbsp;
+  <a href="#presentation-slides">Slides</a>
+  &nbsp;·&nbsp;
   <a href="#what-she-can-say">What She Can Say</a>
   &nbsp;·&nbsp;
   <a href="#how-it-works">How It Works</a>
@@ -31,6 +33,32 @@ Beta Mode speaks a calm hint in her language and puts a pulsing blue ring on the
 - **Shows, never acts:** Highlights where to tap with a pulsing ring and voice guidance, but **never auto-taps or auto-types** in other apps.
 - **7 core workflows run offline:** WhatsApp photo, message, voice note, video call, voice call, saving a contact, and phone calling all use local rules with zero cloud AI calls.
 - **Stays away from banking, OTP & scam traps:** Banking, UPI, SMS, password apps, and OTP/CVV/PIN screens are blocked locally with voice-only payment guidance — and a live Scam Shield warns her with a red full-screen alert if a remote-access app like AnyDesk or TeamViewer opens.
+
+---
+
+## Presentation Slides
+
+<p>
+  <a href="https://drive.google.com/file/d/12hmE9FVUtYdoorIPstB94KyoUDyAamm7/view?usp=drive_link"><strong>Open full presentation</strong></a>
+  &nbsp;·&nbsp;
+  <a href="docs/media/LOCAL_HOSTS_NSUT_FINAL_SUBMIT.pdf">Download PDF</a>
+</p>
+
+<details open>
+<summary><strong>View all 8 slides</strong></summary>
+
+<p align="center">
+  <img src="docs/media/slides/slide-01.png" alt="Beta Mode Presentation — Slide 1" width="840" /><br/><br/>
+  <img src="docs/media/slides/slide-02.png" alt="Beta Mode Presentation — Slide 2" width="840" /><br/><br/>
+  <img src="docs/media/slides/slide-03.png" alt="Beta Mode Presentation — Slide 3" width="840" /><br/><br/>
+  <img src="docs/media/slides/slide-04.png" alt="Beta Mode Presentation — Slide 4" width="840" /><br/><br/>
+  <img src="docs/media/slides/slide-05.png" alt="Beta Mode Presentation — Slide 5" width="840" /><br/><br/>
+  <img src="docs/media/slides/slide-06.png" alt="Beta Mode Presentation — Slide 6 — What We Actually Built" width="840" /><br/><br/>
+  <img src="docs/media/slides/slide-07.png" alt="Beta Mode Presentation — Slide 7 — App UI Core Offline Flows" width="840" /><br/><br/>
+  <img src="docs/media/slides/slide-08.png" alt="Beta Mode Presentation — Slide 8 — App UI Safety & Beta Helper" width="840" />
+</p>
+
+</details>
 
 ---
 
@@ -79,8 +107,6 @@ Voice input uses Android's `SpeechRecognizer` (with system dialog fallback) acro
 | 1. Home (Mic) | 2. Confirm | 3. Spotlight in WhatsApp | 4. Attach / Gallery | 5. Send & Done |
 | :---: | :---: | :---: | :---: | :---: |
 | ![Home screen](docs/media/mic.jpg) | ![Voice confirm](docs/media/confirmation.jpg) | ![WhatsApp spotlight](docs/media/spotlight.jpg) | ![Attach photo](docs/media/attached.jpg) | ![Done screen](docs/media/sent.jpg) |
-
-*(Placeholder paths — see the recording checklist below to capture these on your phone.)*
 
 ---
 
@@ -313,4 +339,3 @@ Run with `./gradlew :app:testDebugUnitTest --no-daemon`:
 
 - **In-app AI:** Opt-in **General helper (beta)** calls Groq's Chat Completions API (`openai/gpt-oss-120b`, strict JSON schema, 5s timeout) using only the scrubbed spoken goal and up to 30 allowlisted UI labels. The 7 core workflows, Payment Practice sandbox, Scam Shield, and YouTube bhajan use local rules with zero LLM calls.
 - **Development tools:** AI assistants (Antigravity, Gemini, Claude, and Grok) were used for idea evaluation, debugging, Kotlin/Compose coding assistance, localization drafts, and README drafting. All architecture decisions, privacy guardrails, builds, and real-device tests were reviewed and verified by the team.
-
