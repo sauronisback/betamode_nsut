@@ -23,7 +23,7 @@
   &nbsp;·&nbsp;
   <a href="#setup-clone-to-first-demo">Setup</a>
   &nbsp;·&nbsp;
-  <a href="https://drive.google.com/file/d/12hmE9FVUtYdoorIPstB94KyoUDyAamm7/view?usp=drive_link">Presentation PPT</a>
+  <a href="https://drive.google.com/file/d/1fIDQS-Ogwo2HjfQWUnXJuen9YWL2_uQV/view?usp=sharing">Presentation PPT</a>
 </p>
 
 Maa wants to send a photo on WhatsApp or listen to a bhajan on YouTube.  
@@ -39,7 +39,7 @@ Beta Mode speaks a calm hint in her language and puts a pulsing blue ring on the
 ## Presentation Slides
 
 <p>
-  <a href="https://drive.google.com/file/d/12hmE9FVUtYdoorIPstB94KyoUDyAamm7/view?usp=drive_link"><strong>Open full presentation</strong></a>
+  <a href="https://drive.google.com/file/d/1fIDQS-Ogwo2HjfQWUnXJuen9YWL2_uQV/view?usp=sharing"><strong>Open full presentation</strong></a>
   &nbsp;·&nbsp;
   <a href="docs/media/LOCAL_HOSTS_NSUT_FINAL_SUBMIT.pdf">Download PDF</a>
 </p>
